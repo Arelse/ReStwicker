@@ -18,6 +18,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".OnboardingActivity" android:exported="false" />
+
         <!-- WhatsApp reads sticker packs through this provider -->
         <provider
             android:name=".StickerProvider"
