@@ -4,6 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "StickerMaker"
+rootProject.name = "ReStwicker"
 include(":app")
-
