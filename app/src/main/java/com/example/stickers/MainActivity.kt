@@ -35,7 +35,7 @@ class MainActivity : Activity() {
             setPadding(48, 96, 48, 48)
         }
         root.addView(TextView(this).apply {
-            text = "My Sticker Packs"; textSize = 26f; gravity = Gravity.CENTER_HORIZONTAL
+            text = "ReStwicker"; textSize = 26f; gravity = Gravity.CENTER_HORIZONTAL
         })
         root.addView(Button(this).apply { text = "New pack"; setOnClickListener { newPack() } })
         list = ListView(this).apply {
@@ -157,4 +157,3 @@ class MainActivity : Activity() {
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 }
-
