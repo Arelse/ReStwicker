@@ -3,7 +3,6 @@ package com.example.stickers
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -124,7 +123,7 @@ class MainActivity : Activity() {
     }
 
     private fun packMenu(pack: Pack) = showActions(pack.name, listOf(
-        Act("🖼", "Add stickers") { pickImages(pack.id) },
+        Act("🖼", "Add sticker") { pickImages(pack.id) },
         Act("💬", "Add to WhatsApp") { addToWhatsApp(pack) },
         Act("✏️", "Rename") { renamePack(pack) },
         Act("🗑", "Delete", danger = true) { confirmDelete(pack) }
@@ -160,7 +159,6 @@ class MainActivity : Activity() {
         pendingPackId = packId
         startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply {
             type = "image/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }, REQ_PICK)
     }
 
@@ -183,28 +181,24 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
-            REQ_PICK -> if (resultCode == RESULT_OK && data != null) importImages(data)
+            REQ_PICK -> if (resultCode == RESULT_OK) data?.data?.let { openEditor(it) }
             REQ_WA -> if (resultCode == RESULT_CANCELED) {
                 toast(data?.getStringExtra("validation_error") ?: "WhatsApp rejected this pack")
             }
         }
     }
 
-    private fun importImages(data: Intent) {
+    private fun openEditor(uri: Uri) {
         val id = pendingPackId ?: return
-        val clip = data.clipData
-        val uris: List<Uri> = if (clip != null) {
-            (0 until clip.itemCount).map { clip.getItemAt(it).uri }
-        } else {
-            listOfNotNull(data.data)
-        }
-        var added = 0
-        uris.forEach { uri ->
-            val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-            if (bmp != null && store.addSticker(id, bmp)) added++
-        }
-        toast("Added $added of ${uris.size} (max 30 per pack)")
-        refresh()
+        startActivity(Intent(this, EditorActivity::class.java)
+            .putExtra("uri", uri.toString())
+            .putExtra("packId", id)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::listBox.isInitialized) refresh()
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
