@@ -1,18 +1,16 @@
 package com.example.stickers
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -24,84 +22,138 @@ class MainActivity : Activity() {
     }
 
     private val store by lazy { PackStore(this) }
-    private lateinit var list: ListView
-    private var packs: List<Pack> = emptyList()
     private var pendingPackId: String? = null
+    private lateinit var listBox: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 96, 48, 48)
+        if (!Prefs.isOnboarded(this)) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+            finish()
+            return
         }
-        root.addView(TextView(this).apply {
-            text = "ReStwicker"; textSize = 26f; gravity = Gravity.CENTER_HORIZONTAL
-        })
-        root.addView(Button(this).apply { text = "New pack"; setOnClickListener { newPack() } })
-        list = ListView(this).apply {
-            setOnItemClickListener { _, _, pos, _ -> packMenu(packs[pos]) }
-        }
-        root.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
+        setContentView(buildUi())
         refresh()
     }
 
-    private fun refresh() {
-        packs = store.packs()
-        list.adapter = ArrayAdapter(
-            this, android.R.layout.simple_list_item_1,
-            packs.map { "${it.name}  ·  ${it.author}  (${it.stickers.size}/30)" }
-        )
+    private fun buildUi(): FrameLayout {
+        val p = palette(this)
+        val root = FrameLayout(this).apply { background = gradientBg(this@MainActivity) }
+        floatingCircles(this, root)
+
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(56), dp(20), dp(24))
+        }
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "ReStwicker"
+                textSize = 30f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(p.text)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(bubble("🎨", 44).apply {
+                pressable()
+                setOnClickListener { showThemeSheet() }
+            })
+        })
+        col.addView(pillButton("＋  New pack") { newPack() }, vlp(top = 18))
+
+        listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(ScrollView(this).apply { addView(listBox) },
+            LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(18) })
+
+        root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        return root
     }
 
-    private fun newPack() = askFields("New sticker pack", listOf("Pack name", "Author")) { f ->
+    private fun refresh() {
+        listBox.removeAllViews()
+        val packs = store.packs()
+        if (packs.isEmpty()) {
+            listBox.addView(TextView(this).apply {
+                text = "No packs yet.\nTap New pack to start."
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(palette(this@MainActivity).subtext)
+                setPadding(0, dp(40), 0, 0)
+            })
+        }
+        packs.forEachIndexed { i, pack ->
+            val row = packRow(pack)
+            listBox.addView(row, vlp(bottom = 12))
+            row.enter(i * 60L)
+        }
+    }
+
+    private fun packRow(pack: Pack): LinearLayout {
+        val p = palette(this)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = glass(this@MainActivity, 24)
+            addView(bubble("🧩", 52))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), 0, 0, 0)
+                addView(TextView(this@MainActivity).apply {
+                    text = pack.name
+                    textSize = 18f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(p.text)
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = "${pack.author} · ${pack.stickers.size}/30 stickers"
+                    textSize = 14f
+                    setTextColor(p.subtext)
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            pressable()
+            setOnClickListener { packMenu(pack) }
+        }
+    }
+
+    private fun newPack() = showInput("New sticker pack", listOf("Pack name", "Author")) { f ->
         if (f[0].isNotEmpty() && f[1].isNotEmpty()) {
             store.create(f[0], f[1])
             refresh()
         }
     }
 
-    private fun askFields(
-        title: String, hints: List<String>, initial: List<String> = emptyList(),
-        onOk: (List<String>) -> Unit
-    ) {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(56, 24, 56, 0)
-        }
-        val fields = hints.mapIndexed { i, h ->
-            EditText(this).apply {
-                hint = h
-                setText(initial.getOrElse(i) { "" })
-            }.also { box.addView(it) }
-        }
-        AlertDialog.Builder(this).setTitle(title).setView(box)
-            .setPositiveButton("Save") { _, _ -> onOk(fields.map { it.text.toString().trim() }) }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
+    private fun packMenu(pack: Pack) = showActions(pack.name, listOf(
+        Act("🖼", "Add stickers") { pickImages(pack.id) },
+        Act("💬", "Add to WhatsApp") { addToWhatsApp(pack) },
+        Act("✏️", "Rename") { renamePack(pack) },
+        Act("🗑", "Delete", danger = true) { confirmDelete(pack) }
+    ))
 
-    private fun packMenu(p: Pack) {
-        AlertDialog.Builder(this).setTitle(p.name)
-            .setItems(arrayOf("Add stickers", "Add to WhatsApp", "Rename", "Delete")) { _, which ->
-                when (which) {
-                    0 -> pickImages(p.id)
-                    1 -> addToWhatsApp(p)
-                    2 -> askFields("Rename pack", listOf("Pack name"), listOf(p.name)) {
-                        if (it[0].isNotEmpty()) {
-                            store.rename(p.id, it[0])
-                            refresh()
-                        }
-                    }
-                    3 -> AlertDialog.Builder(this)
-                        .setMessage("Delete \"${p.name}\" and all its stickers?")
-                        .setPositiveButton("Delete") { _, _ -> store.delete(p.id); refresh() }
-                        .setNegativeButton("Cancel", null)
-                        .show()
-                    else -> {}
-                }
+    private fun renamePack(pack: Pack) =
+        showInput("Rename pack", listOf("Pack name"), listOf(pack.name)) { f ->
+            if (f[0].isNotEmpty()) {
+                store.rename(pack.id, f[0])
+                refresh()
             }
-            .show()
+        }
+
+    private fun confirmDelete(pack: Pack) = showActions("Delete \"${pack.name}\" and its stickers?", listOf(
+        Act("🗑", "Delete", danger = true) {
+            store.delete(pack.id)
+            refresh()
+        }
+    ))
+
+    private fun showThemeSheet() = showActions("Appearance", listOf(
+        Act("☀️", "Light") { setTheme(ThemeMode.LIGHT) },
+        Act("🌙", "Dark") { setTheme(ThemeMode.DARK) },
+        Act("📱", "System") { setTheme(ThemeMode.SYSTEM) }
+    ))
+
+    private fun setTheme(mode: ThemeMode) {
+        Prefs.setMode(this, mode)
+        recreate()
     }
 
     private fun pickImages(packId: String) {
@@ -112,15 +164,15 @@ class MainActivity : Activity() {
         }, REQ_PICK)
     }
 
-    private fun addToWhatsApp(p: Pack) {
-        if (p.stickers.size < 3) {
+    private fun addToWhatsApp(pack: Pack) {
+        if (pack.stickers.size < 3) {
             toast("WhatsApp needs at least 3 stickers in a pack")
             return
         }
         val intent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK")
-            .putExtra("sticker_pack_id", p.id)
+            .putExtra("sticker_pack_id", pack.id)
             .putExtra("sticker_pack_authority", StickerProvider.AUTHORITY)
-            .putExtra("sticker_pack_name", p.name)
+            .putExtra("sticker_pack_name", pack.name)
         try {
             startActivityForResult(intent, REQ_WA)
         } catch (e: ActivityNotFoundException) {
