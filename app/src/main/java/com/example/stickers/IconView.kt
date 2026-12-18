@@ -14,7 +14,7 @@ import kotlin.math.sin
 /** Icons used instead of emoji. Each is drawn as a line icon in the theme's text color. */
 enum class Icon {
     APPEARANCE, PERSON, STICKER, IMAGE, CHAT, PENCIL, LASSO, TRASH, SELECT_ALL, WAND,
-    ROTATE, SQUARE, SUN, MOON, PHONE, CHECK, BACK, HALF, MORE, PLUS
+    ROTATE, SQUARE, SUN, MOON, PHONE, CHECK, BACK, HALF, MORE, PLUS, UNDO, REDO
 }
 
 class IconView(c: Context, private val kind: Icon) : View(c) {
@@ -141,6 +141,16 @@ class IconView(c: Context, private val kind: Icon) : View(c) {
             Icon.PLUS -> {
                 seg(0.5f, 0.15f, 0.5f, 0.85f)
                 seg(0.15f, 0.5f, 0.85f, 0.5f)
+            }
+            Icon.UNDO -> {
+                canvas.drawArc(RectF(x(0.15f), y(0.3f), x(0.85f), y(0.9f)), 180f, 180f, false, line)
+                seg(0.15f, 0.6f, 0.38f, 0.42f)
+                seg(0.15f, 0.6f, 0.38f, 0.78f)
+            }
+            Icon.REDO -> {
+                canvas.drawArc(RectF(x(0.15f), y(0.3f), x(0.85f), y(0.9f)), 180f, 180f, false, line)
+                seg(0.85f, 0.6f, 0.62f, 0.42f)
+                seg(0.85f, 0.6f, 0.62f, 0.78f)
             }
             Icon.CHECK -> path {
                 moveTo(x(0.1f), y(0.55f)); lineTo(x(0.4f), y(0.85f)); lineTo(x(0.92f), y(0.2f))
