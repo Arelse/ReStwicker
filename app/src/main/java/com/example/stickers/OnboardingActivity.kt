@@ -66,6 +66,11 @@ class OnboardingActivity : Activity() {
         }, vlp())
 
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        root.addView(pillButton("Skip") {
+            Prefs.setOnboarded(this)
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(52), dp(20), 0) })
         setContentView(root)
 
         root.alpha = 0f
