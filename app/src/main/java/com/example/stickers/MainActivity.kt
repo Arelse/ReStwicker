@@ -59,13 +59,13 @@ class MainActivity : Activity() {
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(p.text)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(bubble("👤", 44).apply {
+            addView(bubble(Icon.PERSON, 44).apply {
                 pressable()
                 setOnClickListener { startActivity(Intent(this@MainActivity, AccountActivity::class.java)) }
             })
-            addView(bubble("🎨", 44).apply {
+            addView(bubble(Icon.APPEARANCE, 44).apply {
                 pressable()
-                setOnClickListener { showThemeSheet() }
+                setOnClickListener { startActivity(Intent(this@MainActivity, AppearanceActivity::class.java)) }
             })
         })
         col.addView(pillButton("＋  New pack") { newPack() }, vlp(top = 18))
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
             background = glass(this@MainActivity, 24)
-            addView(bubble("🧩", 52))
+            addView(bubble(Icon.STICKER, 52))
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), 0, 0, 0)
@@ -133,10 +133,10 @@ class MainActivity : Activity() {
     }
 
     private fun packMenu(pack: Pack) = showActions(pack.name, listOf(
-        Act("🖼", "Add sticker") { pickImages(pack.id) },
-        Act("💬", "Add to WhatsApp") { addToWhatsApp(pack) },
-        Act("✏️", "Rename") { renamePack(pack) },
-        Act("🗑", "Delete", danger = true) { confirmDelete(pack) }
+        Act(Icon.IMAGE, "Add sticker") { pickImages(pack.id) },
+        Act(Icon.CHAT, "Add to WhatsApp") { addToWhatsApp(pack) },
+        Act(Icon.PENCIL, "Rename") { renamePack(pack) },
+        Act(Icon.TRASH, "Delete", danger = true) { confirmDelete(pack) }
     ))
 
     private fun renamePack(pack: Pack) =
@@ -148,16 +148,16 @@ class MainActivity : Activity() {
         }
 
     private fun confirmDelete(pack: Pack) = showActions("Delete \"${pack.name}\" and its stickers?", listOf(
-        Act("🗑", "Delete", danger = true) {
+        Act(Icon.TRASH, "Delete", danger = true) {
             store.delete(pack.id)
             refresh()
         }
     ))
 
     private fun showThemeSheet() = showActions("Appearance", listOf(
-        Act("☀️", "Light") { setTheme(ThemeMode.LIGHT) },
-        Act("🌙", "Dark") { setTheme(ThemeMode.DARK) },
-        Act("📱", "System") { setTheme(ThemeMode.SYSTEM) }
+        Act(Icon.SUN, "Light") { setTheme(ThemeMode.LIGHT) },
+        Act(Icon.MOON, "Dark") { setTheme(ThemeMode.DARK) },
+        Act(Icon.PHONE, "System") { setTheme(ThemeMode.SYSTEM) }
     ))
 
     private fun setTheme(mode: ThemeMode) {
@@ -173,8 +173,9 @@ class MainActivity : Activity() {
     }
 
     private fun addToWhatsApp(pack: Pack) {
-        if (pack.stickers.size < 3) {
-            toast("WhatsApp needs at least 3 stickers in a pack")
+        val problems = store.problems(pack.id)
+        if (problems.isNotEmpty()) {
+            showActions("Fix these first", problems.map { Act(Icon.CHECK, it) { } })
             return
         }
         val intent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK")
