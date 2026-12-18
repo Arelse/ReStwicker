@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -27,6 +28,7 @@ class AccountActivity : Activity() {
     private lateinit var user: User
     private lateinit var banner: ImageView
     private lateinit var avatar: ImageView
+    private lateinit var avatarHint: IconView
     private lateinit var packsBox: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,12 +51,13 @@ class AccountActivity : Activity() {
         val root = FrameLayout(this).apply { background = gradientBg(this@AccountActivity) }
         floatingCircles(this, root)
 
+        // Everything shares one 20dp edge; text inside the card is indented 14dp to sit under the avatar.
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(48), dp(16), dp(24))
+            setPadding(dp(20), dp(52), dp(20), dp(24))
         }
-        col.addView(pillButton("‹  Back") { finish() },
-            LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(12) })
+        col.addView(backButton { finish() },
+            LinearLayout.LayoutParams(dp(44), dp(44)).apply { bottomMargin = dp(16) })
 
         val header = FrameLayout(this)
         banner = ImageView(this).apply {
@@ -65,46 +68,51 @@ class AccountActivity : Activity() {
             pressable()
             setOnClickListener { pick(REQ_BANNER) }
         }
-        header.addView(banner, FrameLayout.LayoutParams(-1, dp(170)))
+        header.addView(banner, FrameLayout.LayoutParams(-1, dp(150)))
 
-        avatar = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
+        val avatarBox = FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 setShape(GradientDrawable.OVAL)
-                setColor(Color.WHITE)
-                setStroke(dp(3), Color.WHITE)
+                setColor(p.glassFill)
+                setStroke(dp(1), p.glassStroke)
             }
             clipToOutline = true
             outlineProvider = ViewOutlineProvider.BACKGROUND
             pressable()
             setOnClickListener { pick(REQ_PFP) }
         }
-        header.addView(avatar, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.BOTTOM or Gravity.START)
-            .apply { setMargins(dp(16), 0, 0, 0) })
+        avatar = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        avatarHint = IconView(this, Icon.PERSON)
+        avatarBox.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        avatarBox.addView(avatarHint, FrameLayout.LayoutParams(-1, -1))
+        header.addView(avatarBox, FrameLayout.LayoutParams(dp(92), dp(92), Gravity.BOTTOM or Gravity.START)
+            .apply { setMargins(0, 0, 0, dp(14)) })
 
-        col.addView(header, LinearLayout.LayoutParams(-1, dp(170)))
+        col.addView(header, LinearLayout.LayoutParams(-1, dp(150)))
         col.addView(TextView(this).apply {
             text = user.name
-            textSize = 24f
+            textSize = 22f
             setTypeface(null, Typeface.BOLD)
             setTextColor(p.text)
-        }, vlp(top = 14))
+            setPadding(0, 0, 0, 0)
+        }, vlp(top = 12))
         col.addView(TextView(this).apply {
             text = user.email
             textSize = 14f
             setTextColor(p.subtext)
-        }, vlp(top = 2))
+            setPadding(0, 0, 0, 0)
+        }, vlp(top = 2, bottom = 14))
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(pillButton("Change photo") { pick(REQ_PFP) },
-                LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(0, 0, dp(6), 0) })
-            addView(pillButton("Change banner") { pick(REQ_BANNER) },
+            addView(pillButton("Change photo", white = true) { pick(REQ_PFP) },
+                LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(0, 0, dp(8), 0) })
+            addView(pillButton("Change banner", white = true) { pick(REQ_BANNER) },
                 LinearLayout.LayoutParams(0, -2, 1f))
-        }, vlp(top = 16, bottom = 10))
-        col.addView(pillButton("Log out") { logOut() }, vlp(bottom = 22))
+        }, vlp(bottom = 10))
+        col.addView(pillButton("Log out") { logOut() }, vlp(bottom = 20))
         col.addView(TextView(this).apply {
             text = "Your packs"
-            textSize = 18f
+            textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setTextColor(p.text)
         }, vlp(bottom = 10))
@@ -137,7 +145,9 @@ class AccountActivity : Activity() {
 
     private fun refreshImages() {
         val pfp = Accounts.pfpFile(this, user.id)
-        if (pfp.exists()) avatar.setImageBitmap(BitmapFactory.decodeFile(pfp.path))
+        val hasPfp = pfp.exists()
+        if (hasPfp) avatar.setImageBitmap(BitmapFactory.decodeFile(pfp.path))
+        avatarHint.visibility = if (hasPfp) View.GONE else View.VISIBLE
         val ban = Accounts.bannerFile(this, user.id)
         if (ban.exists()) banner.setImageBitmap(BitmapFactory.decodeFile(ban.path))
     }
@@ -148,7 +158,7 @@ class AccountActivity : Activity() {
         if (packs.isEmpty()) {
             packsBox.addView(TextView(this).apply {
                 text = "No packs yet. Create one on the home screen."
-                textSize = 15f
+                textSize = 14f
                 setTextColor(palette(this@AccountActivity).subtext)
             }, vlp())
         }
@@ -156,17 +166,17 @@ class AccountActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                background = glass(this@AccountActivity, 22)
-                addView(bubble(Icon.STICKER, 44))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = glass(this@AccountActivity, 18)
+                addView(bubble(Icon.STICKER, 40))
                 addView(TextView(this@AccountActivity).apply {
                     text = "${pack.name}  ·  ${pack.stickers.size}/30"
-                    textSize = 16f
+                    textSize = 15f
                     setPadding(dp(12), 0, 0, 0)
                     setTextColor(palette(this@AccountActivity).text)
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            packsBox.addView(row, vlp(bottom = 10))
+            packsBox.addView(row, vlp(bottom = 8))
             row.enter(i * 60L)
         }
     }
