@@ -20,6 +20,8 @@
 
         <activity android:name=".OnboardingActivity" android:exported="false" />
         <activity android:name=".EditorActivity" android:exported="false" />
+        <activity android:name=".AuthActivity" android:exported="false" />
+        <activity android:name=".AccountActivity" android:exported="false" />
 
         <!-- WhatsApp reads sticker packs through this provider -->
         <provider
