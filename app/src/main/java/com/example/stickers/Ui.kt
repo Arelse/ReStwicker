@@ -64,16 +64,16 @@ fun Context.bubble(icon: Icon, sizeDp: Int): FrameLayout {
     }
 }
 
-fun Context.pillButton(label: String, onClick: () -> Unit): TextView {
+fun Context.pillButton(label: String, white: Boolean = false, onClick: () -> Unit): TextView {
     val c = this
     return TextView(c).apply {
         text = label
-        textSize = 17f
+        textSize = 15f
         gravity = Gravity.CENTER
         setTypeface(null, Typeface.BOLD)
-        setTextColor(palette(c).accent)
-        setPadding(c.dp(16), c.dp(16), c.dp(16), c.dp(16))
-        background = glass(c, 22)
+        setTextColor(if (white) Color.WHITE else palette(c).accent)
+        setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12))
+        background = glass(c, 18)
         pressable()
         setOnClickListener { onClick() }
     }
@@ -121,27 +121,29 @@ fun View.enter(delay: Long = 0L) {
         .setDuration(450).setInterpolator(EASE).start()
 }
 
-/** Shows a sheet over a dimmed background. Returns a function that closes it. */
+/** Shows a sheet in the middle of the screen over a dimmed background. Returns a function that closes it. */
 fun Activity.present(sheet: View): () -> Unit {
     val root = window.decorView as ViewGroup
     val scrim = FrameLayout(this).apply {
         setBackgroundColor(Color.argb(120, 0, 0, 0))
         alpha = 0f
     }
-    scrim.addView(sheet, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
-        setMargins(dp(12), 0, dp(12), dp(12))
+    scrim.addView(sheet, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+        setMargins(dp(24), dp(24), dp(24), dp(24))
     })
     root.addView(scrim, ViewGroup.LayoutParams(-1, -1))
-    sheet.translationY = dp(480).toFloat()
+    sheet.alpha = 0f
+    sheet.scaleX = 0.92f
+    sheet.scaleY = 0.92f
     scrim.animate().alpha(1f).setDuration(250).start()
-    sheet.animate().translationY(0f).setDuration(380).setInterpolator(EASE).start()
+    sheet.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(EASE).start()
 
     var closed = false
     val close: () -> Unit = {
         if (!closed) {
             closed = true
-            sheet.animate().translationY(dp(480).toFloat()).setDuration(260).setInterpolator(EASE).start()
-            scrim.animate().alpha(0f).setDuration(260).withEndAction { root.removeView(scrim) }.start()
+            sheet.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setDuration(220).setInterpolator(EASE).start()
+            scrim.animate().alpha(0f).setDuration(220).withEndAction { root.removeView(scrim) }.start()
         }
     }
     scrim.setOnClickListener { close() }
