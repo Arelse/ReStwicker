@@ -158,7 +158,7 @@ class AccountActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = glass(this@AccountActivity, 22)
-                addView(bubble("🧩", 44))
+                addView(bubble(Icon.STICKER, 44))
                 addView(TextView(this@AccountActivity).apply {
                     text = "${pack.name}  ·  ${pack.stickers.size}/30"
                     textSize = 16f
