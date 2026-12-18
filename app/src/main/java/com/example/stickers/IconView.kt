@@ -13,7 +13,7 @@ import kotlin.math.sin
 /** Icons used instead of emoji. Each is drawn as a line icon in the theme's text color. */
 enum class Icon {
     APPEARANCE, PERSON, STICKER, IMAGE, CHAT, PENCIL, LASSO, TRASH, SELECT_ALL, WAND,
-    ROTATE, SQUARE, SUN, MOON, PHONE, CHECK
+    ROTATE, SQUARE, SUN, MOON, PHONE, CHECK, BACK, HALF, MORE, PLUS
 }
 
 class IconView(c: Context, private val kind: Icon) : View(c) {
@@ -127,9 +127,28 @@ class IconView(c: Context, private val kind: Icon) : View(c) {
                 box(0.2f, 0f, 0.8f, 1f, 0.12f)
                 seg(0.42f, 0.88f, 0.58f, 0.88f)
             }
+            Icon.BACK -> path {
+                moveTo(x(0.65f), y(0.2f)); lineTo(x(0.3f), y(0.5f)); lineTo(x(0.65f), y(0.8f))
+            }
+            Icon.HALF -> {
+                canvas.drawCircle(x(0.5f), y(0.5f), 0.38f * w, line)
+                canvas.drawArc(RectF(x(0.12f), y(0.12f), x(0.88f), y(0.88f)), -90f, 180f, true, solid)
+            }
+            Icon.MORE -> {
+                dot(0.5f, 0.2f, 0.07f); dot(0.5f, 0.5f, 0.07f); dot(0.5f, 0.8f, 0.07f)
+            }
+            Icon.PLUS -> {
+                seg(0.5f, 0.15f, 0.5f, 0.85f)
+                seg(0.15f, 0.5f, 0.85f, 0.5f)
+            }
             Icon.CHECK -> path {
                 moveTo(x(0.1f), y(0.55f)); lineTo(x(0.4f), y(0.85f)); lineTo(x(0.92f), y(0.2f))
             }
         }
     }
 }
+
+/** Round back button with a chevron and no text. */
+fun Context.backButton(onClick: () -> Unit): FrameLayout =
+    bubble(Icon.BACK, 44).apply { pressable(); setOnClickListener { onClick() } }
+    
