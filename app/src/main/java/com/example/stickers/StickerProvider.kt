@@ -76,5 +76,11 @@ class StickerProvider : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
-    override fun getType(uri: Uri): String? = null
+    override fun getType(uri: Uri): String? = when (matcher.match(uri)) {
+        METADATA -> "vnd.android.cursor.dir/vnd.com.whatsapp.stickers.metadata"
+        METADATA_ONE -> "vnd.android.cursor.item/vnd.com.whatsapp.stickers.metadata"
+        STICKERS -> "vnd.android.cursor.dir/vnd.com.whatsapp.stickers"
+        STICKER_FILE -> if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else "image/webp"
+        else -> null
+    }
 }
