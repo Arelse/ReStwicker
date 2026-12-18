@@ -59,14 +59,14 @@ class MainActivity : Activity() {
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(p.text)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(bubble(Icon.PERSON, 44).apply {
-                pressable()
-                setOnClickListener { startActivity(Intent(this@MainActivity, AccountActivity::class.java)) }
-            })
             addView(bubble(Icon.APPEARANCE, 44).apply {
                 pressable()
                 setOnClickListener { startActivity(Intent(this@MainActivity, AppearanceActivity::class.java)) }
-            })
+            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(0, 0, dp(16), 0) })
+            addView(bubble(Icon.PERSON, 44).apply {
+                pressable()
+                setOnClickListener { startActivity(Intent(this@MainActivity, AccountActivity::class.java)) }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
         })
         col.addView(pillButton("＋  New pack") { newPack() }, vlp(top = 18))
 
