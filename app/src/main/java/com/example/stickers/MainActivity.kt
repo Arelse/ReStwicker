@@ -121,7 +121,9 @@ class MainActivity : Activity() {
                 })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             pressable()
-            setOnClickListener { packMenu(pack) }
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, PackActivity::class.java).putExtra("packId", pack.id))
+            }
         }
     }
 
