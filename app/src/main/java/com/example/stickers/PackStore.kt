@@ -2,6 +2,7 @@ package com.example.stickers
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,6 +60,38 @@ class PackStore(ctx: Context) {
         pack.stickers.add(name)
         save(all)
         return true
+    }
+
+    /** Lists everything WhatsApp would reject, so the app can explain it. */
+    fun problems(id: String): List<String> {
+        val pack = packs().find { it.id == id } ?: return listOf("Pack not found")
+        val out = mutableListOf<String>()
+        if (pack.name.isBlank()) out += "Pack name is empty"
+        if (pack.author.isBlank()) out += "Author is empty"
+        if (pack.stickers.size < 3) out += "Needs at least 3 stickers (has ${pack.stickers.size})"
+        val tray = fileFor(id, "tray.png")
+        if (!tray.exists()) {
+            out += "Tray icon is missing"
+        } else {
+            if (tray.length() > 50_000) out += "Tray icon is over 50 KB"
+            if (pixelSize(tray) != (96 to 96)) out += "Tray icon must be 96x96"
+        }
+        pack.stickers.forEach { name ->
+            val f = fileFor(id, name)
+            if (!f.exists()) {
+                out += "Sticker file missing: $name"
+            } else {
+                if (f.length() > 100_000) out += "A sticker is over 100 KB"
+                if (pixelSize(f) != (512 to 512)) out += "A sticker is not 512x512"
+            }
+        }
+        return out
+    }
+
+    private fun pixelSize(f: File): Pair<Int, Int> {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        return o.outWidth to o.outHeight
     }
 
     private fun squareCrop(src: Bitmap): Bitmap {
