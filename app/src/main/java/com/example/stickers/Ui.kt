@@ -72,6 +72,7 @@ fun Context.pillButton(label: String, white: Boolean = false, onClick: () -> Uni
         gravity = Gravity.CENTER
         setTypeface(null, Typeface.BOLD)
         setTextColor(if (white) Color.WHITE else palette(c).accent)
+        minimumHeight = c.dp(48)
         setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12))
         background = glass(c, 18)
         pressable()
