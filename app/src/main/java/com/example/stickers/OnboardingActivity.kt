@@ -13,9 +13,9 @@ import android.widget.TextView
 class OnboardingActivity : Activity() {
 
     private val choices = listOf(
-        Triple(ThemeMode.LIGHT, "☀️", "Light"),
-        Triple(ThemeMode.DARK, "🌙", "Dark"),
-        Triple(ThemeMode.SYSTEM, "📱", "System")
+        Triple(ThemeMode.LIGHT, Icon.SUN, "Light"),
+        Triple(ThemeMode.DARK, Icon.MOON, "Dark"),
+        Triple(ThemeMode.SYSTEM, Icon.PHONE, "System")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,7 +72,7 @@ class OnboardingActivity : Activity() {
         if (firstRun) for (i in 0 until col.childCount) col.getChildAt(i).enter(i * 90L)
     }
 
-    private fun modeCard(icon: String, label: String, selected: Boolean, onClick: () -> Unit): LinearLayout {
+    private fun modeCard(icon: Icon, label: String, selected: Boolean, onClick: () -> Unit): LinearLayout {
         val p = palette(this)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
