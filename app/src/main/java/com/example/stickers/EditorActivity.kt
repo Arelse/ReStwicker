@@ -74,11 +74,11 @@ class EditorActivity : Activity() {
         col.addView(hintView, vlp(bottom = 12))
 
         val tools = listOf(
-            Act("🔄", "Rotate") { editor.rotate(); say("Rotated 90°") },
-            Act("⬜", "Select All") { editor.selectAll(); say("Whole photo selected") },
-            Act("✨", "Smart Select") { editor.smartSelect(); say("Background removed") },
-            Act("✏️", "Freehand") { editor.mode = EditorView.Mode.FREEHAND; say("Draw around the subject") },
-            Act("🔲", "Square") { editor.mode = EditorView.Mode.SQUARE; say("Drag a box over the area") }
+            Act(Icon.ROTATE, "Rotate") { editor.rotate(); say("Rotated 90°") },
+            Act(Icon.SELECT_ALL, "Select All") { editor.selectAll(); say("Whole photo selected") },
+            Act(Icon.WAND, "Smart Select") { editor.smartSelect(); say("Background removed") },
+            Act(Icon.LASSO, "Freehand") { editor.mode = EditorView.Mode.FREEHAND; say("Draw around the subject") },
+            Act(Icon.SQUARE, "Square") { editor.mode = EditorView.Mode.SQUARE; say("Drag a box over the area") }
         )
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
