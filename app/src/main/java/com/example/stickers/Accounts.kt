@@ -30,7 +30,13 @@ object Accounts {
 
     fun current(c: Context): User? {
         val id = prefs(c).getString(SESSION, null) ?: return null
+        if (id == "guest") return User("guest", "", "Guest", "", "")
         return all(c).find { it.id == id }
+    }
+
+    /** Skips sign-in; packs are kept in a local guest space. */
+    fun continueAsGuest(c: Context) {
+        prefs(c).edit().putString(SESSION, "guest").apply()
     }
 
     private fun all(c: Context): List<User> {
