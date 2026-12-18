@@ -85,6 +85,10 @@ class AuthActivity : Activity() {
 
         for (i in 0 until col.childCount) col.getChildAt(i).enter(i * 70L)
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        root.addView(pillButton("Skip") {
+            Accounts.continueAsGuest(this)
+            openHome()
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(52), dp(20), 0) })
         setContentView(root)
     }
 
