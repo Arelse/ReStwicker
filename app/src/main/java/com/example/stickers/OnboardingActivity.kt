@@ -15,6 +15,7 @@ class OnboardingActivity : Activity() {
     private val choices = listOf(
         Triple(ThemeMode.LIGHT, Icon.SUN, "Light"),
         Triple(ThemeMode.DARK, Icon.MOON, "Dark"),
+        Triple(ThemeMode.GREY, Icon.HALF, "Grey"),
         Triple(ThemeMode.SYSTEM, Icon.PHONE, "System")
     )
 
@@ -32,7 +33,7 @@ class OnboardingActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(96), dp(24), dp(40))
+            setPadding(dp(20), dp(96), dp(20), dp(40))
         }
         col.addView(TextView(this).apply {
             text = "Welcome to ReStwicker"
