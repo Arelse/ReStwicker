@@ -185,6 +185,19 @@ class PackActivity : Activity() {
             toast("This pack is full (30 stickers)")
             return
         }
+        if (hasDraft(this, packId)) {
+            showActions("Unfinished sticker", listOf(
+                Act(Icon.PENCIL, "Continue editing") {
+                    startActivity(Intent(this, EditorActivity::class.java).putExtra("packId", packId))
+                },
+                Act(Icon.IMAGE, "Choose a new photo") { choosePhoto() }
+            ))
+        } else {
+            choosePhoto()
+        }
+    }
+
+    private fun choosePhoto() {
         startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }, REQ_PICK)
     }
 
