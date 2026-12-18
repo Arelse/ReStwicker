@@ -29,7 +29,7 @@ class AuthActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(88), dp(24), dp(40))
+            setPadding(dp(20), dp(88), dp(20), dp(40))
         }
         col.addView(TextView(this).apply {
             text = if (signUp) "Create account" else "Welcome back"
