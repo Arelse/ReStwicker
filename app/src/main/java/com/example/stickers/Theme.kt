@@ -18,10 +18,10 @@ data class Palette(
 
 val LIGHT_PALETTE = Palette(
     gradient = intArrayOf(Color.parseColor("#FFE3F1"), Color.parseColor("#DCEBFF"), Color.parseColor("#E4FFF3")),
-    text = Color.parseColor("#1C1B2E"),
-    subtext = Color.parseColor("#6B6880"),
-    glassFill = Color.argb(120, 255, 255, 255),
-    glassStroke = Color.argb(180, 255, 255, 255),
+    text = Color.WHITE,
+    subtext = Color.argb(170, 255, 255, 255),
+    glassFill = Color.argb(130, 0, 0, 0),
+    glassStroke = Color.argb(45, 255, 255, 255),
     circle = Color.argb(70, 255, 255, 255),
     accent = Color.parseColor("#7A5CFF")
 )
