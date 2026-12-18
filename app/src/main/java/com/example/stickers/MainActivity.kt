@@ -31,6 +31,12 @@ class MainActivity : Activity() {
             finish()
             return
         }
+        if (Accounts.current(this) == null) {
+            startActivity(Intent(this, AuthActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            finish()
+            return
+        }
         setContentView(buildUi())
         refresh()
     }
@@ -53,6 +59,10 @@ class MainActivity : Activity() {
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(p.text)
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(bubble("👤", 44).apply {
+                pressable()
+                setOnClickListener { startActivity(Intent(this@MainActivity, AccountActivity::class.java)) }
+            })
             addView(bubble("🎨", 44).apply {
                 pressable()
                 setOnClickListener { showThemeSheet() }
