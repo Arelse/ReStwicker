@@ -22,7 +22,7 @@ import android.widget.TextView
 val EASE = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
 
 /** One row in an action sheet. */
-data class Act(val icon: String, val label: String, val danger: Boolean = false, val action: () -> Unit)
+data class Act(val icon: Icon, val label: String, val danger: Boolean = false, val action: () -> Unit)
 
 private data class Blob(val gravity: Int, val dx: Int, val dy: Int, val size: Int)
 
@@ -50,8 +50,8 @@ fun glass(c: Context, radius: Int = 28, selected: Boolean = false): GradientDraw
     }
 }
 
-/** Translucent circle with an emoji centered in it. */
-fun Context.bubble(icon: String, sizeDp: Int): FrameLayout {
+/** Translucent circle with a line icon centered in it. */
+fun Context.bubble(icon: Icon, sizeDp: Int): FrameLayout {
     val c = this
     val circle = GradientDrawable().apply {
         setShape(GradientDrawable.OVAL)
@@ -60,11 +60,7 @@ fun Context.bubble(icon: String, sizeDp: Int): FrameLayout {
     return FrameLayout(c).apply {
         background = circle
         layoutParams = LinearLayout.LayoutParams(c.dp(sizeDp), c.dp(sizeDp))
-        addView(TextView(c).apply {
-            text = icon
-            textSize = sizeDp * 0.4f
-            gravity = Gravity.CENTER
-        }, FrameLayout.LayoutParams(-1, -1))
+        addView(IconView(c, icon), FrameLayout.LayoutParams(c.dp(sizeDp), c.dp(sizeDp)))
     }
 }
 
@@ -98,26 +94,9 @@ fun Context.cancelText(onClick: () -> Unit): TextView {
 
 fun gradientBg(c: Context) = GradientDrawable(GradientDrawable.Orientation.TL_BR, palette(c).gradient)
 
-/** Drifting translucent circles that sit behind the content. */
+/** Adds the moving background the user picked in Appearance. */
 fun floatingCircles(c: Context, parent: FrameLayout) {
-    BLOBS.forEachIndexed { i, b ->
-        val v = View(c)
-        v.background = GradientDrawable().apply {
-            setShape(GradientDrawable.OVAL)
-            setColor(palette(c).circle)
-        }
-        parent.addView(v, FrameLayout.LayoutParams(c.dp(b.size), c.dp(b.size), b.gravity))
-        v.translationX = c.dp(b.dx).toFloat()
-        val top = c.dp(b.dy).toFloat()
-        v.translationY = top
-        ObjectAnimator.ofFloat(v, View.TRANSLATION_Y, top, top + c.dp(36)).apply {
-            duration = 5000L + i * 900L
-            repeatCount = ObjectAnimator.INFINITE
-            repeatMode = ObjectAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
-        }
-    }
+    parent.addView(DecorLayer(c), FrameLayout.LayoutParams(-1, -1))
 }
 
 /** Springy shrink on touch, like an iPhone button. Clicks still work. */
