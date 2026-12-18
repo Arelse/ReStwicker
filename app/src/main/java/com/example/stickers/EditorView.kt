@@ -22,28 +22,38 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-class StickerText(val text: String) {
-    var fx = 0.5f
-    var fy = 0.5f
-}
+data class StickerText(val text: String, var fx: Float = 0.5f, var fy: Float = 0.5f)
 
-/** Shows the picked photo and turns a chosen part of it into a sticker. */
+/** Shows the photo, turns a chosen part into a sticker, and keeps undo/redo history. */
 class EditorView(context: Context) : View(context) {
 
     enum class Mode { NONE, FREEHAND, SQUARE }
 
+    /** Everything undo, redo and drafts need. */
+    data class Snap(val source: Bitmap?, val base: Bitmap?, val outlined: Boolean, val texts: List<StickerText>)
+
     var source: Bitmap? = null
-    var sticker: Bitmap? = null
         private set
+    private var base: Bitmap? = null
     var outlined = false
+        private set
+    var sticker: Bitmap? = null
         private set
     val texts = mutableListOf<StickerText>()
     var onChanged: (() -> Unit)? = null
 
+    private val undoStack = ArrayDeque<Snap>()
+    private val redoStack = ArrayDeque<Snap>()
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
+    val canRedo: Boolean get() = redoStack.isNotEmpty()
+    val hasCutOut: Boolean get() = base != null
+
     var mode: Mode = Mode.NONE
         set(value) {
             field = value
-            if (value != Mode.NONE) reset()
+            if (value != Mode.NONE && (base != null || texts.isNotEmpty())) clearCutOut()
+            livePoints.clear()
+            liveRect = null
             invalidate()
         }
 
@@ -69,6 +79,58 @@ class EditorView(context: Context) : View(context) {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
     }
+
+    // ---- history -------------------------------------------------------------
+
+    private fun snap() = Snap(source, base, outlined, texts.map { it.copy() })
+
+    private fun push() {
+        undoStack.addLast(snap())
+        redoStack.clear()
+    }
+
+    fun undo() {
+        val s = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(snap())
+        applySnap(s)
+    }
+
+    fun redo() {
+        val s = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(snap())
+        applySnap(s)
+    }
+
+    fun snapshot(): Snap = snap()
+
+    /** Loads a state without adding it to history (used for new photos and restored drafts). */
+    fun restore(s: Snap) {
+        applySnap(s)
+        undoStack.clear()
+        redoStack.clear()
+    }
+
+    private fun applySnap(s: Snap) {
+        source = s.source
+        base = s.base
+        outlined = s.outlined
+        texts.clear()
+        texts.addAll(s.texts.map { it.copy() })
+        refreshSticker()
+        changed()
+    }
+
+    private fun refreshSticker() {
+        val b = base
+        sticker = if (b == null) null else if (outlined) withOutline(b) else b
+    }
+
+    private fun changed() {
+        invalidate()
+        onChanged?.invoke()
+    }
+
+    // ---- drawing -------------------------------------------------------------
 
     private fun fitRect(w: Int, h: Int): RectF {
         val scale = min((width - 2 * pad) / w, (height - 2 * pad) / h)
@@ -117,21 +179,16 @@ class EditorView(context: Context) : View(context) {
         liveRect?.let { canvas.drawRect(it, guidePaint) }
     }
 
+    // ---- touch ---------------------------------------------------------------
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val x = e.x
         val y = e.y
         when (mode) {
             Mode.FREEHAND -> when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    livePoints.clear()
-                    livePoints.add(PointF(x, y))
-                }
+                MotionEvent.ACTION_DOWN -> { livePoints.clear(); livePoints.add(PointF(x, y)) }
                 MotionEvent.ACTION_MOVE -> livePoints.add(PointF(x, y))
-                MotionEvent.ACTION_UP -> {
-                    livePoints.add(PointF(x, y))
-                    cutFreehand()
-                    livePoints.clear()
-                }
+                MotionEvent.ACTION_UP -> { livePoints.add(PointF(x, y)); cutFreehand(); livePoints.clear() }
                 else -> {}
             }
             Mode.SQUARE -> when (e.actionMasked) {
@@ -144,20 +201,41 @@ class EditorView(context: Context) : View(context) {
                 else -> {}
             }
             Mode.NONE -> {
-                // Drag the newest text around the sticker.
                 val last = texts.lastOrNull()
                 val s = sticker
-                if (last != null && s != null &&
-                    (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE)
-                ) {
+                val down = e.actionMasked == MotionEvent.ACTION_DOWN
+                val move = e.actionMasked == MotionEvent.ACTION_MOVE
+                if (last != null && s != null && (down || move)) {
+                    if (down) push()
                     val r = fitRect(s.width, s.height)
                     last.fx = ((x - r.left) / r.width()).coerceIn(0f, 1f)
                     last.fy = ((y - r.top) / r.height()).coerceIn(0f, 1f)
                 }
+                if (e.actionMasked == MotionEvent.ACTION_UP) onChanged?.invoke()
             }
         }
         invalidate()
         return true
+    }
+
+    // ---- cutting -------------------------------------------------------------
+
+    private fun setBase(b: Bitmap) {
+        push()
+        base = b
+        outlined = false
+        texts.clear()
+        refreshSticker()
+        changed()
+    }
+
+    private fun clearCutOut() {
+        push()
+        base = null
+        outlined = false
+        texts.clear()
+        refreshSticker()
+        changed()
     }
 
     private fun cutFreehand() {
@@ -179,7 +257,7 @@ class EditorView(context: Context) : View(context) {
         val c = Canvas(out)
         c.clipPath(path)
         c.drawBitmap(src, -box.left, -box.top, null)
-        setSticker(out)
+        setBase(out)
     }
 
     private fun cutSquare(r: RectF) {
@@ -194,7 +272,7 @@ class EditorView(context: Context) : View(context) {
         val cy = (a.y + b.y) / 2
         val left = (cx - side / 2).toInt().coerceIn(0, src.width - side)
         val top = (cy - side / 2).toInt().coerceIn(0, src.height - side)
-        setSticker(Bitmap.createBitmap(src, left, top, side, side))
+        setBase(Bitmap.createBitmap(src, left, top, side, side))
     }
 
     /** Smart Select: removes the background that touches the photo's edges. */
@@ -250,42 +328,53 @@ class EditorView(context: Context) : View(context) {
         }
         if (maxX < 0) return
         val full = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-        setSticker(Bitmap.createBitmap(full, minX, minY, maxX - minX + 1, maxY - minY + 1))
+        setBase(Bitmap.createBitmap(full, minX, minY, maxX - minX + 1, maxY - minY + 1))
     }
 
     fun selectAll() {
-        source?.let { setSticker(it.copy(Bitmap.Config.ARGB_8888, true)) }
+        source?.let { setBase(it.copy(Bitmap.Config.ARGB_8888, true)) }
     }
 
     fun rotate() {
         val src = source ?: return
-        val m = Matrix().apply { postRotate(90f) }
-        source = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
-        reset()
+        push()
+        source = Bitmap.createBitmap(src, 0, 0, src.width, src.height, Matrix().apply { postRotate(90f) }, true)
+        base = null
+        outlined = false
+        texts.clear()
+        refreshSticker()
+        changed()
     }
 
-    /** Adds a white border by stamping the silhouette around the sticker. */
-    fun addOutline() {
-        val s = sticker ?: return
-        if (outlined) return
-        val r = max(4, s.width / 40)
-        val out = Bitmap.createBitmap(s.width + 2 * r, s.height + 2 * r, Bitmap.Config.ARGB_8888)
+    // ---- outline and text ----------------------------------------------------
+
+    /** Adds the white outline, or removes it if it is already there. */
+    fun toggleOutline() {
+        if (base == null) return
+        push()
+        outlined = !outlined
+        refreshSticker()
+        changed()
+    }
+
+    private fun withOutline(b: Bitmap): Bitmap {
+        val r = max(4, b.width / 40)
+        val out = Bitmap.createBitmap(b.width + 2 * r, b.height + 2 * r, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             colorFilter = PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN)
         }
         for (k in 0 until 24) {
             val a = 2 * PI * k / 24
-            c.drawBitmap(s, (r + r * cos(a)).toFloat(), (r + r * sin(a)).toFloat(), white)
+            c.drawBitmap(b, (r + r * cos(a)).toFloat(), (r + r * sin(a)).toFloat(), white)
         }
-        c.drawBitmap(s, r.toFloat(), r.toFloat(), null)
-        sticker = out
-        outlined = true
-        changed()
+        c.drawBitmap(b, r.toFloat(), r.toFloat(), null)
+        return out
     }
 
     fun addText(text: String) {
-        if (sticker == null) return
+        if (base == null) return
+        push()
         texts.add(StickerText(text))
         changed()
     }
@@ -301,26 +390,5 @@ class EditorView(context: Context) : View(context) {
         )
         drawSticker(Canvas(out), s, r, texts)
         return out
-    }
-
-    private fun setSticker(b: Bitmap) {
-        sticker = b
-        outlined = false
-        texts.clear()
-        changed()
-    }
-
-    private fun reset() {
-        sticker = null
-        outlined = false
-        texts.clear()
-        livePoints.clear()
-        liveRect = null
-        changed()
-    }
-
-    private fun changed() {
-        invalidate()
-        onChanged?.invoke()
     }
 }
