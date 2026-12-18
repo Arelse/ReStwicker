@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 
-enum class ThemeMode { LIGHT, DARK, SYSTEM }
+enum class ThemeMode { LIGHT, DARK, GREY, SYSTEM }
 
 data class Palette(
     val gradient: IntArray,
@@ -26,14 +26,26 @@ val LIGHT_PALETTE = Palette(
     accent = Color.parseColor("#7A5CFF")
 )
 
+/** Black-glass UI on a dark gradient. */
 val DARK_PALETTE = Palette(
-    gradient = intArrayOf(Color.parseColor("#0E1A2E"), Color.parseColor("#1C1036"), Color.parseColor("#082A33")),
+    gradient = intArrayOf(Color.parseColor("#0A0F1A"), Color.parseColor("#120B1F"), Color.parseColor("#06161B")),
     text = Color.WHITE,
-    subtext = Color.argb(180, 255, 255, 255),
-    glassFill = Color.argb(40, 255, 255, 255),
-    glassStroke = Color.argb(60, 255, 255, 255),
+    subtext = Color.argb(170, 255, 255, 255),
+    glassFill = Color.argb(130, 0, 0, 0),
+    glassStroke = Color.argb(45, 255, 255, 255),
     circle = Color.argb(35, 255, 255, 255),
     accent = Color.parseColor("#9D8BFF")
+)
+
+/** Grey-black theme: grey gradient with black-glass UI. */
+val GREY_PALETTE = Palette(
+    gradient = intArrayOf(Color.parseColor("#3A3A3F"), Color.parseColor("#2A2A2E"), Color.parseColor("#4A4A50")),
+    text = Color.WHITE,
+    subtext = Color.argb(170, 255, 255, 255),
+    glassFill = Color.argb(120, 0, 0, 0),
+    glassStroke = Color.argb(45, 255, 255, 255),
+    circle = Color.argb(40, 255, 255, 255),
+    accent = Color.parseColor("#E6E6EE")
 )
 
 object Prefs {
@@ -47,12 +59,12 @@ object Prefs {
     fun setMode(c: Context, m: ThemeMode) = prefs(c).edit().putString("theme", m.name).apply()
 }
 
-fun isDark(c: Context): Boolean = when (Prefs.mode(c)) {
-    ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
-    ThemeMode.SYSTEM ->
-        (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-}
+private fun systemDark(c: Context) =
+    (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-fun palette(c: Context): Palette = if (isDark(c)) DARK_PALETTE else LIGHT_PALETTE
+fun palette(c: Context): Palette = when (Prefs.mode(c)) {
+    ThemeMode.LIGHT -> LIGHT_PALETTE
+    ThemeMode.DARK -> DARK_PALETTE
+    ThemeMode.GREY -> GREY_PALETTE
+    ThemeMode.SYSTEM -> if (systemDark(c)) DARK_PALETTE else LIGHT_PALETTE
+}
