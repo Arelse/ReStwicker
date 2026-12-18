@@ -94,6 +94,14 @@ class PackStore(ctx: Context) {
         return o.outWidth to o.outHeight
     }
 
+    /** Removes one sticker from a pack and deletes its file. */
+    fun deleteSticker(id: String, name: String) {
+        val all = packs()
+        all.find { it.id == id }?.stickers?.remove(name)
+        save(all)
+        fileFor(id, name).delete()
+    }
+
     private fun squareCrop(src: Bitmap): Bitmap {
         val s = minOf(src.width, src.height)
         val cropped = Bitmap.createBitmap(src, (src.width - s) / 2, (src.height - s) / 2, s, s)
