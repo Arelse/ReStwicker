@@ -8,16 +8,30 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.Log
 
-/** The interface WhatsApp uses to read sticker packs. */
+/**
+ * The interface WhatsApp uses to read sticker packs.
+ * Every request is logged under the tag "StickerProvider" so problems show up in logcat.
+ */
 class StickerProvider : ContentProvider() {
 
     companion object {
         const val AUTHORITY = "com.example.stickers.stickercontentprovider"
+        private const val TAG = "StickerProvider"
         private const val METADATA = 1
         private const val METADATA_ONE = 2
         private const val STICKERS = 3
         private const val STICKER_FILE = 4
+
+        // Links and contact details WhatsApp reads for each pack.
+        // These are placeholders: replace them with your real addresses before publishing.
+        private const val PLAY_LINK = "https://play.google.com/store/apps/details?id=com.example.stickers"
+        private const val IOS_LINK = "https://www.apple.com/app-store/"
+        private const val EMAIL = "support@example.com"
+        private const val WEBSITE = "https://example.com"
+        private const val PRIVACY = "https://example.com/privacy"
+        private const val LICENSE = "https://example.com/terms"
 
         private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, "metadata", METADATA)
@@ -40,15 +54,20 @@ class StickerProvider : ContentProvider() {
 
     private fun store() = PackStore(context!!)
 
-    private fun metaRow(p: Pack): Array<Any> =
-        arrayOf(p.id, p.name, p.author, "tray.png", "", "", "", "", "", "", "1", "0", "0")
+    private fun metaRow(p: Pack): Array<Any> = arrayOf(
+        p.id, p.name, p.author, "tray.png",
+        PLAY_LINK, IOS_LINK, EMAIL, WEBSITE, PRIVACY, LICENSE,
+        "1", "0", "0"
+    )
 
     override fun query(
         uri: Uri, projection: Array<out String>?, selection: String?,
         selectionArgs: Array<out String>?, sortOrder: String?
     ): Cursor? {
         val store = store()
-        return when (matcher.match(uri)) {
+        val code = matcher.match(uri)
+        Log.d(TAG, "query code=$code uri=$uri")
+        return when (code) {
             METADATA -> MatrixCursor(META_COLS).also { c ->
                 store.packs().forEach { c.addRow(metaRow(it)) }
             }
@@ -66,16 +85,23 @@ class StickerProvider : ContentProvider() {
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
         if (matcher.match(uri) != STICKER_FILE) return null
-        val (_, packId, name) = uri.pathSegments
-        val file = store().fileFor(packId, name)
-        return AssetFileDescriptor(
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), 0, file.length()
-        )
+        return try {
+            val (_, packId, name) = uri.pathSegments
+            val file = store().fileFor(packId, name)
+            Log.d(TAG, "asset $packId/$name exists=${file.exists()} bytes=${file.length()}")
+            AssetFileDescriptor(
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), 0, file.length()
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "asset failed: $uri", e)
+            null
+        }
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+
     override fun getType(uri: Uri): String? = when (matcher.match(uri)) {
         METADATA -> "vnd.android.cursor.dir/vnd.com.whatsapp.stickers.metadata"
         METADATA_ONE -> "vnd.android.cursor.item/vnd.com.whatsapp.stickers.metadata"
