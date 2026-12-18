@@ -13,7 +13,7 @@ data class Pack(val id: String, val name: String, val author: String, val sticke
 
 /** Everything lives in filesDir/packs, so packs survive app restarts. */
 class PackStore(ctx: Context) {
-    private val root = File(ctx.filesDir, "packs").apply { mkdirs() }
+    private val root = File(ctx.filesDir, "users/${Accounts.currentId(ctx)}/packs").apply { mkdirs() }
     private val index = File(root, "packs.json")
 
     fun packs(): List<Pack> {
